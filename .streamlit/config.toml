@@ -1,0 +1,32 @@
+[server]
+headless = true
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+showSidebarNavigation = false
+
+[theme]
+base = "light"
+primaryColor = "#e2185b"
+backgroundColor = "#fbf4f6"
+secondaryBackgroundColor = "#fdeaf0"
+textColor = "#1e1424"
+linkColor = "#e2185b"
+borderColor = "#ead3dc"
+font = "Schibsted Grotesk:https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap"
+headingFont = "Bodoni Moda:https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&display=swap"
+headingFontWeights = 400
+baseRadius = "14px"
+buttonRadius = "999px"
+showWidgetBorder = true
+
+[theme.sidebar]
+backgroundColor = "#1e1424"
+secondaryBackgroundColor = "#2c1f33"
+textColor = "#f6e9ef"
+borderColor = "#3d2c45"
+primaryColor = "#f0a23b"
