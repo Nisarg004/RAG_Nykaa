@@ -7,15 +7,25 @@ Same pipeline as the storefront, with every step of each answer on show.
 from __future__ import annotations
 
 import json
+import os
 import re
 
 import streamlit as st
 
-from rag import config, llm, pipeline
-from rag.retrieve import table
-from ui import render
-from ui.orb import orb_html, orb_mode
-from ui.styles import CSS
+# On Streamlit Community Cloud settings arrive as secrets: expose them as env vars
+# before rag.config reads them. Locally there is no secrets file and .env is used.
+try:
+    for _k, _v in st.secrets.items():
+        if isinstance(_v, (str, int, float)):
+            os.environ.setdefault(_k, str(_v))
+except Exception:
+    pass
+
+from rag import config, llm, pipeline  # noqa: E402
+from rag.retrieve import table  # noqa: E402
+from ui import render  # noqa: E402
+from ui.orb import orb_html, orb_mode  # noqa: E402
+from ui.styles import CSS  # noqa: E402
 
 st.set_page_config(page_title="embellish console", page_icon="💄", layout="wide", initial_sidebar_state="auto")
 st.html(f"<style>{CSS}</style>")
@@ -23,9 +33,15 @@ st.html(f"<style>{CSS}</style>")
 
 @st.cache_resource(show_spinner="Loading the catalogue, indexes and models…")
 def warm() -> dict:
-    df = table()
     from rag import index
     from rag.retrieve import rerank
+
+    if not config.BM25_PATH.exists():
+        # Hosted copies start without the (git-ignored) index: build it once from the cleaned CSV.
+        from rag import clean
+
+        index.build(clean.load_clean())
+    df = table()
 
     index.collection()
     index.bm25()
@@ -65,7 +81,7 @@ def clear() -> None:
     ss.turns, ss.selected = [], None
 
 
-PROVIDER = {"openai": "OpenAI", "anthropic": "Anthropic"}.get(config.LLM_PROVIDER, config.LLM_PROVIDER)
+PROVIDER = {"openai": "OpenAI", "anthropic": "Anthropic", "gemini": "Gemini"}.get(config.LLM_PROVIDER, config.LLM_PROVIDER)
 
 # ------------------------------------------------------------------ sidebar
 with st.sidebar:

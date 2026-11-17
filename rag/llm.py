@@ -37,7 +37,7 @@ def is_account_problem(e: Exception) -> bool:
 def friendly(e: Exception | str) -> str:
     """Turn a provider error into one plain sentence for the UI."""
     t = str(e).lower()
-    name = {"openai": "OpenAI", "anthropic": "Anthropic"}.get(config.LLM_PROVIDER, config.LLM_PROVIDER)
+    name = {"openai": "OpenAI", "anthropic": "Anthropic", "gemini": "Gemini"}.get(config.LLM_PROVIDER, config.LLM_PROVIDER)
     if "credit" in t or "quota" in t or "billing" in t:
         return f"The {name} account is out of credits"
     if "auth" in t or "api key" in t or "api_key" in t:
@@ -65,8 +65,18 @@ def available() -> tuple[bool, str]:
 # ------------------------------------------------------------------ clients
 @lru_cache(maxsize=1)
 def openai_client():
+    import os
+
     from openai import OpenAI
 
+    if config.LLM_PROVIDER == "gemini":
+        # Gemini's OpenAI-compatible endpoint: same SDK calls, different base URL and key.
+        return OpenAI(
+            api_key=os.environ["GEMINI_API_KEY"],
+            base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+            timeout=60.0,
+            max_retries=2,
+        )
     return OpenAI(timeout=60.0, max_retries=2)
 
 
@@ -87,7 +97,7 @@ def _openai_effort(effort: str) -> dict:
 # ------------------------------------------------------------------ structured output
 def structured(system: str, user: str, schema: type[T], model: str, effort: str = "") -> T | None:
     """One call that must return an instance of `schema`, or None if the model declined."""
-    if config.LLM_PROVIDER == "openai":
+    if config.LLM_PROVIDER in ("openai", "gemini"):
         r = openai_client().chat.completions.parse(
             model=model,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -113,7 +123,7 @@ def structured(system: str, user: str, schema: type[T], model: str, effort: str 
 # ------------------------------------------------------------------ streamed text
 def stream(system: str, messages: list[dict], model: str, effort: str, max_tokens: int) -> Iterator[str]:
     """Yields text deltas. Raises Refusal if the model declines."""
-    if config.LLM_PROVIDER == "openai":
+    if config.LLM_PROVIDER in ("openai", "gemini"):
         chunks = openai_client().chat.completions.create(
             model=model,
             messages=[{"role": "system", "content": system}, *messages],

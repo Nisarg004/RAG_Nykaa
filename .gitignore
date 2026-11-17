@@ -8,3 +8,4 @@ web/.next/
 *.tsbuildinfo
 .DS_Store
 *.log
+.streamlit/secrets.toml

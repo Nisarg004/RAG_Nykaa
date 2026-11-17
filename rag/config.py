@@ -39,14 +39,22 @@ def has_openai() -> bool:
     return bool(os.getenv("OPENAI_API_KEY"))
 
 
+def has_gemini() -> bool:
+    return bool(os.getenv("GEMINI_API_KEY"))
+
+
 def has_anthropic() -> bool:
     return bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"))
 
 
 # OpenAI by default; Claude when chosen explicitly or when it's the only key present.
-LLM_PROVIDER = _env("LLM_PROVIDER", "openai" if has_openai() or not has_anthropic() else "anthropic").lower()
+LLM_PROVIDER = _env(
+    "LLM_PROVIDER",
+    "openai" if has_openai() else "gemini" if has_gemini() else "anthropic" if has_anthropic() else "openai",
+).lower()
 _DEFAULTS = {
     "openai": {"chat": "gpt-5.5", "analyzer": "gpt-5.4-mini", "chat_effort": "low", "analyzer_effort": "none"},
+    "gemini": {"chat": "gemini-flash-latest", "analyzer": "gemini-flash-latest", "chat_effort": "low", "analyzer_effort": "low"},
     "anthropic": {"chat": "claude-opus-5-5", "analyzer": "claude-opus-5-5", "chat_effort": "low", "analyzer_effort": "low"},
 }[LLM_PROVIDER]
 CHAT_MODEL = _env("CHAT_MODEL", _DEFAULTS["chat"])
@@ -92,4 +100,4 @@ NO_KEY = (
 
 
 def has_llm() -> bool:
-    return has_openai() if LLM_PROVIDER == "openai" else has_anthropic()
+    return {"openai": has_openai, "gemini": has_gemini}.get(LLM_PROVIDER, has_anthropic)()
